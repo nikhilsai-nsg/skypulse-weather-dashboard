@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Live Weather Dashboard powered by Open-Meteo Geocoding and Forecast APIs with 5-day forecast and responsive design.">
+  <title>Live Weather Dashboard — SkyPulse</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="day">
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <div class="dashboard-shell">
+    <!-- Top Header & Search Controls -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M17.66 6.34l1.41-1.41M2 12h2" />
+            <circle cx="12" cy="12" r="4" />
+            <path d="M17.5 19H9a4 4 0 0 1-.8-7.92A5.5 5.5 0 0 1 19 13.5a3.5 3.5 0 0 1-1.5 5.5Z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand__title">SkyPulse Weather</h1>
+          <p class="brand__subtitle">Live Conditions &amp; 5-Day Forecast</p>
+        </div>
+      </div>
+
+      <div class="controls-wrap">
+        <form class="search-form" id="search-form" novalidate>
+          <label for="city-input" class="visually-hidden">Search city name</label>
+          <div class="search-field">
+            <svg class="search-field__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+            </svg>
+            <input
+              type="search"
+              id="city-input"
+              class="search-field__input"
+              placeholder="Search city (e.g. Vijayawada, London, Tokyo)..."
+              autocomplete="off"
+              aria-describedby="search-validation"
+            >
+            <button type="submit" class="btn btn--primary search-form__submit" id="search-btn">
+              Search
+            </button>
+          </div>
+          <p class="validation-msg" id="search-validation" role="alert" hidden></p>
+        </form>
+
+        <div class="toolbar-actions">
+          <button
+            type="button"
+            class="btn btn--ghost"
+            id="refresh-btn"
+            aria-label="Refresh current city weather"
+            title="Refresh weather"
+          >
+            <svg class="btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+            <span>Refresh</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn--ghost"
+            id="clear-btn"
+            aria-label="Clear active weather display"
+            title="Clear display"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content" id="main-content">
+      <!-- Loading State -->
+      <section class="state-card state-card--loading" id="loading-state" aria-live="polite" aria-busy="true" hidden>
+        <div class="loading-header">
+          <span class="spinner" aria-hidden="true"></span>
+          <p class="state-card__title" id="loading-message">Fetching live weather data...</p>
+        </div>
+        <div class="skeleton-layout" aria-hidden="true">
+          <div class="skeleton skeleton--hero"></div>
+          <div class="skeleton-metrics">
+            <div class="skeleton skeleton--metric"></div>
+            <div class="skeleton skeleton--metric"></div>
+            <div class="skeleton skeleton--metric"></div>
+            <div class="skeleton skeleton--metric"></div>
+          </div>
+          <div class="skeleton-forecast">
+            <div class="skeleton skeleton--day"></div>
+            <div class="skeleton skeleton--day"></div>
+            <div class="skeleton skeleton--day"></div>
+            <div class="skeleton skeleton--day"></div>
+            <div class="skeleton skeleton--day"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Error State -->
+      <section class="state-card state-card--message" id="error-state" role="alert" hidden>
+        <div class="state-icon state-icon--error" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v4M12 16h.01" />
+          </svg>
+        </div>
+        <h2 class="state-card__heading" id="error-title">Unable to load weather</h2>
+        <p class="state-card__body" id="error-description">
+          Please check the city name or your internet connection and try again.
+        </p>
+        <div class="state-card__actions">
+          <button type="button" class="btn btn--primary" id="error-retry-btn">Retry</button>
+          <button type="button" class="btn btn--ghost" id="error-default-btn">Load Vijayawada</button>
+        </div>
+      </section>
+
+      <!-- Empty State -->
+      <section class="state-card state-card--message" id="empty-state" hidden>
+        <div class="state-icon state-icon--empty" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a4 4 0 0 1-.8-7.92A5.5 5.5 0 0 1 19 13.5a3.5 3.5 0 0 1-1.5 5.5Z" />
+          </svg>
+        </div>
+        <h2 class="state-card__heading">No city selected</h2>
+        <p class="state-card__body">
+          Enter any city above to check live temperatures, atmospheric metrics, and a 5-day outlook.
+        </p>
+        <div class="state-card__actions">
+          <button type="button" class="btn btn--primary" id="empty-default-btn">
+            Load Vijayawada, Andhra Pradesh
+          </button>
+        </div>
+      </section>
+
+      <!-- Live Weather Content -->
+      <div class="weather-content" id="weather-content" hidden>
+        <!-- Current Weather Hero -->
+        <section class="hero-card" aria-labelledby="city-name">
+          <div class="hero-card__location">
+            <div class="location-badges">
+              <span class="pill-badge" id="day-night-badge">
+                <span class="pill-badge__icon" id="day-night-icon" aria-hidden="true"></span>
+                <span id="day-night-text">Daytime</span>
+              </span>
+              <span class="updated-at" id="updated-time">Updated just now</span>
+            </div>
+            <h2 class="hero-card__city" id="city-name">—</h2>
+            <p class="hero-card__region" id="city-region">—</p>
+          </div>
+
+          <div class="hero-card__conditions">
+            <div class="hero-icon-wrap" id="current-weather-icon" aria-hidden="true"></div>
+            <div class="hero-temp-wrap">
+              <div class="hero-temp">
+                <span class="hero-temp__value" id="current-temp">--</span>
+                <span class="hero-temp__unit">°C</span>
+              </div>
+              <p class="hero-temp__desc" id="weather-desc">—</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Atmospheric Metrics Grid -->
+        <section class="metrics-grid" aria-label="Current weather details">
+          <article class="metric-card">
+            <div class="metric-card__top">
+              <span class="metric-card__label">Feels Like</span>
+              <svg class="metric-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" />
+              </svg>
+            </div>
+            <p class="metric-card__value" id="feels-like">--°C</p>
+            <p class="metric-card__hint" id="feels-like-hint">Apparent temperature</p>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-card__top">
+              <span class="metric-card__label">Humidity</span>
+              <svg class="metric-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+              </svg>
+            </div>
+            <p class="metric-card__value" id="humidity">--%</p>
+            <div class="humidity-bar" aria-hidden="true">
+              <span class="humidity-bar__fill" id="humidity-fill"></span>
+            </div>
+            <p class="metric-card__hint" id="humidity-hint">Relative humidity</p>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-card__top">
+              <span class="metric-card__label">Wind Speed</span>
+              <svg class="metric-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
+                <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
+                <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
+              </svg>
+            </div>
+            <p class="metric-card__value" id="wind-speed">-- km/h</p>
+            <p class="metric-card__hint" id="wind-hint">10m surface wind</p>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-card__top">
+              <span class="metric-card__label">Cycle &amp; Zone</span>
+              <svg class="metric-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z" />
+              </svg>
+            </div>
+            <p class="metric-card__value" id="cycle-status">—</p>
+            <p class="metric-card__hint" id="location-coords">—</p>
+          </article>
+        </section>
+
+        <!-- 5-Day Forecast Section -->
+        <section class="forecast-section" aria-labelledby="forecast-heading">
+          <div class="forecast-section__header">
+            <h2 id="forecast-heading" class="forecast-section__title">5-Day Forecast</h2>
+            <span class="forecast-section__meta" id="forecast-timezone">Local timezone</span>
+          </div>
+          <div class="forecast-grid" id="forecast-grid"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer with Open-Meteo Attribution -->
+    <footer class="dashboard-footer">
+      <p>
+        Weather &amp; geocoding data provided by
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>.
+      </p>
+      <p class="footer-storage" id="storage-status">Last searched city is saved locally.</p>
+    </footer>
+  </div>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
